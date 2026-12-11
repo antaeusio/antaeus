@@ -1,0 +1,408 @@
+{
+  "version": "v0.1",
+  "cases": {
+    "anonymous-handoff": {
+      "status": 201,
+      "fields": [
+        "matchingCode",
+        "requestId",
+        "signInUrl"
+      ]
+    },
+    "pending-preview": {
+      "status": 202,
+      "retryAfter": true
+    },
+    "missing-owner-session": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "workspace-key-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "oauth-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "foreign-browser-origin": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "stale-owner-session": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ],
+      "reverification": true
+    },
+    "wrong-verifier": {
+      "status": 404,
+      "problem": "registry.terms_publication_unavailable",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "owner-authorization": {
+      "status": 200,
+      "fields": [
+        "draftId",
+        "reviewUrl"
+      ]
+    },
+    "delivery-acknowledged": {
+      "status": 201,
+      "fields": [
+        "attemptId",
+        "statusUrl"
+      ]
+    },
+    "approved-preview": {
+      "status": 200,
+      "fields": [
+        "activate",
+        "attemptId",
+        "audience",
+        "changeSummary",
+        "coverageStatus",
+        "draftId",
+        "draftRevision",
+        "listed",
+        "payloadDigest",
+        "sourceRevision",
+        "statusUrl",
+        "text",
+        "title"
+      ]
+    },
+    "invalid-code": {
+      "status": 401,
+      "problem": "registry.terms_publication_code_invalid",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "expired-code": {
+      "status": 409,
+      "problem": "registry.terms_publication_code_expired",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "changed-preview": {
+      "status": 409,
+      "problem": "registry.terms_publication_revision_changed",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "first-commit": {
+      "status": 201,
+      "fields": [
+        "attemptId",
+        "draftId",
+        "payloadDigest",
+        "releaseId"
+      ]
+    },
+    "replayed-commit": {
+      "status": 200,
+      "fields": [
+        "attemptId",
+        "draftId",
+        "payloadDigest",
+        "releaseId"
+      ]
+    },
+    "consumed-grant": {
+      "status": 409,
+      "problem": "registry.terms_publication_grant_consumed",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "statusUrl",
+        "title",
+        "type"
+      ]
+    },
+    "signed-in-recovery": {
+      "status": 200,
+      "fields": [
+        "receipt",
+        "state"
+      ],
+      "state": "published"
+    },
+    "owner-cancel": {
+      "status": 200,
+      "fields": [
+        "state"
+      ],
+      "state": "cancelled"
+    },
+    "cancelled-grant": {
+      "status": 409,
+      "problem": "registry.terms_publication_cancelled",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "wrong-commit-verifier": {
+      "status": 404,
+      "problem": "registry.terms_publication_unavailable",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "commit-workspace-key-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "preview-oauth-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "cli-origin-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "other-member-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "other-tenant-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "cancel-after-publish": {
+      "status": 200,
+      "fields": [
+        "receipt",
+        "state"
+      ],
+      "state": "published"
+    },
+    "guess-limit": {
+      "status": 409,
+      "problem": "registry.terms_publication_code_expired",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "api-route-unavailable": {
+      "status": 404,
+      "unmounted": true
+    },
+    "comparison-required": {
+      "status": 400,
+      "problem": "registry.terms_publication_invalid",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "awaiting-code": {
+      "status": 200,
+      "fields": [
+        "state"
+      ],
+      "state": "awaiting_code"
+    },
+    "admission-limited": {
+      "status": 429,
+      "problem": "registry.terms_publication_admission_limited",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ],
+      "retryAfter": 8
+    },
+    "request-too-large": {
+      "status": 413,
+      "problem": "registry.terms_publication_too_large",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "delivery-unavailable": {
+      "status": 409,
+      "problem": "registry.terms_publication_delivery_unavailable",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "restored-email-denied": {
+      "status": 403,
+      "problem": "registry.terms_publication_verification_stale",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "email-unverified": {
+      "status": 403,
+      "problem": "registry.terms_publication_email_unverified",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "account-updated": {
+      "status": 409,
+      "problem": "registry.terms_publication_account_updated",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "delivery-unconfirmed": {
+      "status": 503,
+      "problem": "registry.terms_publication_unconfirmed",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "handoff-capacity": {
+      "status": 429,
+      "problem": "registry.terms_publication_limit",
+      "fields": [
+        "detail",
+        "requestId",
+        "status",
+        "title",
+        "type"
+      ]
+    },
+    "delivery-unconfirmed-status": {
+      "status": 200,
+      "fields": [
+        "state"
+      ],
+      "state": "delivery_unconfirmed"
+    }
+  }
+}

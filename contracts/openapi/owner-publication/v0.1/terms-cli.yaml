@@ -1,0 +1,412 @@
+openapi: 3.1.2
+info:
+  title: Antaeus Terms owner publication
+  version: v0.1
+  description: >-
+    Proposed console and CLI operations. Antaeus requires a recently verified owner session
+    in the browser before accepting any publication. The owner matches the
+    terminal code, reviews the exact release, attests their rights, and requests
+    a confirmation email. The CLI verifier never appears in a browser URL.
+    All responses use Cache-Control no-store. Owner operations require a live
+    console session and the exact console Origin. The CLI operations accept no
+    Authorization or Origin headers. Workspace API keys and OAuth access tokens
+    cannot authorize any operation. The JSON request limit is 4096 bytes.
+servers:
+  - url: https://{consoleHost}
+    variables:
+      consoleHost:
+        default: app.antaeus.io
+        description: Exact configured console host for the deployment. Select a trusted host before constructing requests and reject links with a different origin.
+paths:
+  /api/owner-publication/v0.1/terms/cli/handoffs:
+    post:
+      operationId: startTermsOwnerHandoff
+      summary: Create a public sign-in handoff without exposing draft existence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoffRequest'
+      responses:
+        '201':
+          description: The CLI can now show the public sign-in URL and matching code.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handoff'
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/handoffs/{requestId}/preview:
+    post:
+      operationId: pollTermsOwnerPreview
+      summary: Recover a preview using the original verifier after browser authorization
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [verifier]
+              properties:
+                verifier: { $ref: '#/components/schemas/Verifier' }
+      responses:
+        '200':
+          description: The owner authorized preview access and requested the email code.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preview' }
+        '202':
+          description: Awaiting owner authorization or the email request. No private payload is returned.
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1, maximum: 30 }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/handoffs/{requestId}/authorize:
+    parameters:
+      - $ref: '#/components/parameters/RequestID'
+    post:
+      operationId: authorizeTermsOwnerHandoff
+      summary: Claim a private handoff by matching the terminal code
+      security: [{ ConsoleOwnerSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ConsoleOrigin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [matchingCode]
+              properties:
+                matchingCode: { $ref: '#/components/schemas/MatchingCode' }
+      responses:
+        '200':
+          description: The recent owner can review the claimed draft.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReviewLink' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/handoffs/{requestId}/email:
+    parameters:
+      - $ref: '#/components/parameters/RequestID'
+    post:
+      operationId: sendTermsOwnerPublicationCode
+      summary: Deliver one confirmation code for the exact approved preview
+      security: [{ ConsoleOwnerSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ConsoleOrigin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EmailRequest' }
+      responses:
+        '201':
+          description: Delivery was acknowledged. The code and recipient are omitted.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EmailReceipt' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/handoffs/{requestId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/RequestID'
+    post:
+      operationId: cancelTermsOwnerHandoff
+      summary: Cancel a claimed handoff
+      security: [{ ConsoleOwnerSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ConsoleOrigin'
+      requestBody: { $ref: '#/components/requestBodies/EmptyJSON' }
+      responses:
+        '200': { $ref: '#/components/responses/Cancellation' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/attempts/{attemptId}/commit:
+    post:
+      operationId: commitTermsOwnerPublication
+      summary: Consume the exact-release grant and return its durable receipt
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema: { $ref: '#/components/schemas/ID' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Commit' }
+      responses:
+        '200':
+          description: Receipt of an already committed publication under the same attempt.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Receipt' }
+        '201':
+          description: The exact release and its receipt were committed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Receipt' }
+        '401':
+          description: >-
+            Authorization failed. The code registry.terms_publication_code_invalid
+            means the grant can accept another guess. The fifth wrong code and
+            subsequent guesses receive 409 registry.terms_publication_code_expired
+            when the grant's five-guess ceiling is reached. Only incorrect
+            codes submitted with the valid verifier count towards this ceiling.
+            Correct codes and replayed receipts do not use a guess.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/attempts/{attemptId}/status:
+    parameters:
+      - $ref: '#/components/parameters/AttemptID'
+    post:
+      operationId: getTermsOwnerPublicationStatus
+      summary: Read the outcome of the owner's attempt from a signed-in console session
+      security: [{ ConsoleOwnerSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ConsoleOrigin'
+      requestBody: { $ref: '#/components/requestBodies/EmptyJSON' }
+      responses:
+        '200': { $ref: '#/components/responses/Outcome' }
+        default: { $ref: '#/components/responses/Problem' }
+  /api/owner-publication/v0.1/terms/cli/attempts/{attemptId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/AttemptID'
+    post:
+      operationId: cancelTermsOwnerPublication
+      summary: Cancel an issued publication code
+      security: [{ ConsoleOwnerSession: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ConsoleOrigin'
+      requestBody: { $ref: '#/components/requestBodies/EmptyJSON' }
+      responses:
+        '200': { $ref: '#/components/responses/Cancellation' }
+        default: { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    ConsoleOwnerSession:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >-
+        Recently verified live console session for the workspace owner.
+        Authorize and email bind the grant to its original session. Readback
+        and cancellation allow a new verified session for the same owner.
+  parameters:
+    RequestID:
+      name: requestId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ID' }
+    AttemptID:
+      name: attemptId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/ID' }
+    ConsoleOrigin:
+      name: Origin
+      in: header
+      required: true
+      description: Must equal the HTTPS origin of the selected console host.
+      schema: { type: string, pattern: '^https://[A-Za-z0-9.-]+$' }
+  requestBodies:
+    EmptyJSON:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, maxProperties: 0 }
+  responses:
+    Outcome:
+      description: The durable outcome for this owner and attempt.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Outcome' }
+    Cancellation:
+      description: The cancellation or the outcome if publication already committed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Outcome' }
+    Problem:
+      description: >-
+        Names listed below are under registry.terms_publication_ and used as
+        the title and suffix of the https://antaeus.io/problems/ type URI.
+        Malformed requests or missing required acknowledgements use invalid
+        (400). The 403 suffixes are verification_stale
+        and email_unverified. The owner route returns unavailable (404) for
+        absent handoffs and attempts outside the identified owner's scope.
+        Owner authentication failures are rejected before lookup. The 409
+        conflicts are code_expired, account_updated, delivery_unavailable,
+        revision_changed, grant_consumed, cancelled, edition_published and
+        edition_pending. A mismatching request digest on a live grant returns
+        revision_changed without consuming the grant. Retry only with the
+        digest of the preview already approved by the owner. Changes to the
+        stored draft or preview require fresh review. A consumed grant returns a
+        signed-in status link and no receipt. The 413 suffix is too_large.
+        The 429 suffix limit applies to the handoff capacity. Upstream admission
+        returns admission_limited with a Retry-After header. The 503 suffix unconfirmed
+        requires outcome reconciliation under the original attempt.
+      headers:
+        Retry-After:
+          description: Present for upstream admission limits, in seconds.
+          schema: { type: integer, minimum: 1, maximum: 3600 }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    ID: { type: string, pattern: '^[A-Za-z0-9_-]{1,128}$' }
+    Digest: { type: string, pattern: '^sha256:[a-f0-9]{64}$' }
+    MatchingCode: { type: string, pattern: '^[A-Z0-9]{8}$' }
+    StatusLink:
+      type: string
+      format: uri
+      pattern: '^https://[A-Za-z0-9.-]+/app/registry/terms/cli/attempts/[A-Za-z0-9_-]{1,128}$'
+      description: Uses the exact configured console origin and the attempt ID.
+    Verifier:
+      type: string
+      pattern: '^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$'
+      description: The original 32 random bytes encoded as unpadded base64url.
+    HandoffRequest:
+      type: object
+      additionalProperties: false
+      required: [draftId, verifierDigest]
+      properties:
+        draftId: { $ref: '#/components/schemas/ID' }
+        verifierDigest:
+          $ref: '#/components/schemas/Digest'
+          description: SHA-256 of the verifier’s original bytes.
+    Handoff:
+      type: object
+      additionalProperties: false
+      required: [requestId, matchingCode, signInUrl]
+      properties:
+        requestId: { $ref: '#/components/schemas/ID' }
+        matchingCode: { $ref: '#/components/schemas/MatchingCode' }
+        signInUrl:
+          type: string
+          format: uri
+          pattern: '^https://[A-Za-z0-9.-]+/app/registry/terms/cli/handoffs/[A-Za-z0-9_-]{1,128}$'
+          description: Uses the exact configured console origin and the request ID.
+    ReviewLink:
+      type: object
+      additionalProperties: false
+      required: [draftId, reviewUrl]
+      properties:
+        draftId: { $ref: '#/components/schemas/ID' }
+        reviewUrl:
+          type: string
+          format: uri
+          pattern: '^https://[A-Za-z0-9.-]+/app/registry/[A-Za-z0-9_-]{1,128}$'
+          description: Uses the exact configured console origin and the draft ID.
+    EmailRequest:
+      type: object
+      additionalProperties: false
+      required: [validationId, payloadDigest, rightsAttested, activate]
+      properties:
+        validationId: { $ref: '#/components/schemas/ID' }
+        payloadDigest: { $ref: '#/components/schemas/Digest' }
+        rightsAttested: { const: true }
+        activate: { type: boolean }
+        sourceCompared:
+          const: true
+          description: Required for a URL import and omitted for a text import.
+        coverageUnassessedAcknowledged:
+          const: true
+          description: Required for unassessed coverage and omitted for an assessed preview.
+    EmailReceipt:
+      type: object
+      additionalProperties: false
+      required: [attemptId, statusUrl]
+      properties:
+        attemptId: { $ref: '#/components/schemas/ID' }
+        statusUrl: { $ref: '#/components/schemas/StatusLink' }
+    Preview:
+      type: object
+      additionalProperties: false
+      required: [attemptId, draftId, draftRevision, sourceRevision, payloadDigest, statusUrl, title, text, changeSummary, audience, listed, activate]
+      properties:
+        attemptId: { $ref: '#/components/schemas/ID' }
+        draftId: { $ref: '#/components/schemas/ID' }
+        draftRevision: { type: integer, minimum: 1 }
+        sourceRevision: { type: integer, minimum: 1 }
+        payloadDigest: { $ref: '#/components/schemas/Digest' }
+        statusUrl: { $ref: '#/components/schemas/StatusLink' }
+        title: { type: string, minLength: 1 }
+        text: { type: string, minLength: 1 }
+        changeSummary: { type: string }
+        audience: { const: public }
+        listed: { type: boolean }
+        activate: { type: boolean }
+        coverageStatus:
+          const: unassessed
+          description: Present when the exact release has unassessed Terms coverage.
+    Commit:
+      type: object
+      additionalProperties: false
+      required: [verifier, code, payloadDigest]
+      properties:
+        verifier: { $ref: '#/components/schemas/Verifier' }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        payloadDigest: { $ref: '#/components/schemas/Digest' }
+    Receipt:
+      type: object
+      additionalProperties: false
+      required: [attemptId, draftId, releaseId, payloadDigest]
+      properties:
+        attemptId: { $ref: '#/components/schemas/ID' }
+        draftId: { $ref: '#/components/schemas/ID' }
+        releaseId: { $ref: '#/components/schemas/ID' }
+        payloadDigest: { $ref: '#/components/schemas/Digest' }
+    Outcome:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: { enum: [awaiting_code, sending, expired, delivery_unconfirmed, cancelled, published, edition_pending, edition_published] }
+        draftId: { $ref: '#/components/schemas/ID' }
+        receipt:
+          oneOf:
+            - $ref: '#/components/schemas/Receipt'
+            - type: object
+              additionalProperties: false
+              required: [origin, draftId, releaseId, payloadDigest]
+              properties:
+                origin: { const: console }
+                draftId: { $ref: '#/components/schemas/ID' }
+                releaseId: { $ref: '#/components/schemas/ID' }
+                payloadDigest: { $ref: '#/components/schemas/Digest' }
+      allOf:
+        - if:
+            properties:
+              state: { enum: [published, edition_published] }
+          then: { required: [receipt], not: { required: [draftId] } }
+          else:
+            not: { required: [receipt] }
+        - if:
+            properties:
+              state: { const: edition_pending }
+          then: { required: [draftId] }
+          else:
+            not: { required: [draftId] }
+    Problem:
+      type: object
+      additionalProperties:
+        type: object
+        description: A recently signed-in console may receive opaque metadata for an identity-provider reverification challenge.
+      required: [type, title, status, detail, requestId]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        requestId: { type: string }
+        statusUrl:
+          $ref: '#/components/schemas/StatusLink'
+          description: Signed-in recovery link for a terminal publication attempt, when available.
