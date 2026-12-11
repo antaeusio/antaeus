@@ -8,9 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Security
 
-- Pin validation to Go 1.26.11/1.27.4 and preferred/release builds to Go 1.27.4
-  for [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859), preserving the Go
-  1.26.0 language floor and existing validation gates.
+- Use Go 1.27.5 for preferred and release builds to include the November and
+  December standard-library fixes. The validation matrix uses Go 1.26.12 and
+  1.27.5, and the module retains the Go 1.26.0 language floor.
+  [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859),
+  [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052),
+  [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051),
+  [GO-2026-7049](https://pkg.go.dev/vuln/GO-2026-7049),
+  [GO-2026-7038](https://pkg.go.dev/vuln/GO-2026-7038).
 
 ## [0.7.1] - 2026-11-06
 
