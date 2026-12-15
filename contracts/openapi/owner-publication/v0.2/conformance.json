@@ -1,0 +1,57 @@
+{
+  "version": "v0.2",
+  "cases": {
+    "start": {
+      "status": 201,
+      "schema": "Handoff"
+    },
+    "ownerSummary": {
+      "status": 200,
+      "schema": "Summary"
+    },
+    "connect": {
+      "status": 200,
+      "schema": "Connection"
+    },
+    "pending": {
+      "status": 202,
+      "retryAfter": "2"
+    },
+    "preview": {
+      "status": 200,
+      "schema": "Preview"
+    },
+    "commit": {
+      "status": 201,
+      "schema": "Receipt"
+    },
+    "replay": {
+      "status": 200,
+      "schema": "Receipt"
+    },
+    "status": {
+      "status": 200,
+      "schema": "Outcome"
+    },
+    "ownerStatus": {
+      "status": 200,
+      "schema": "OwnerOutcome"
+    },
+    "wrongCredential": {
+      "status": 403,
+      "title": "registry.terms_publication_verification_stale"
+    },
+    "crossVersion": {
+      "status": 404,
+      "title": "registry.terms_publication_unavailable"
+    },
+    "wrongSummary": {
+      "status": 409,
+      "title": "registry.terms_publication_revision_changed"
+    },
+    "missingRights": {
+      "status": 400,
+      "title": "registry.terms_publication_invalid"
+    }
+  }
+}
