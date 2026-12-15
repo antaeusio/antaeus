@@ -1,0 +1,688 @@
+openapi: 3.1.2
+info:
+  title: Antaeus CLI-first Terms publication
+  version: v0.2
+  description: One live workspace owner connects the terminal with an expiring code. The CLI
+    reviews and submits one exact edition. All routes use no-store. The released v0.1 protocol
+    keeps separate authorization.
+servers:
+  - url: https://app.antaeus.io
+paths:
+  /api/owner-publication/v0.2/terms/cli/handoffs:
+    post:
+      operationId: startTermsCliPublication
+      description: Send proposed settings and only the digest of a freshly generated 32-byte verifier.
+        No workspace key or browser origin.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HandoffRequest"
+      responses:
+        "201":
+          description: A handoff was allocated. Draft existence remains private.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Handoff"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/handoffs/{requestId}/summary:
+    post:
+      operationId: describeTermsCliConnection
+      description: Return the read-only proposal before the signed-in owner connects the terminal.
+      security:
+        - ownerSession: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/RequestID"
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            const: https://app.antaeus.io
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Empty"
+      responses:
+        "200":
+          description: Read-only proposal for the signed-in draft owner.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/handoffs/{requestId}/authorize:
+    post:
+      operationId: connectTermsCliTerminal
+      description: Atomically reject changed revisions or settings, expired codes, and session or
+        workspace mismatches.
+      security:
+        - ownerSession: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/RequestID"
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            const: https://app.antaeus.io
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Connect"
+      responses:
+        "200":
+          description: The live owner authorized this exact proposal.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Connection"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/handoffs/{requestId}/preview:
+    post:
+      operationId: previewTermsCliPublication
+      description: Verify the original CLI proof, the live owner session and the exact bound revision.
+        Preparation leaves the draft private.
+      security: []
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/RequestID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Proof"
+      responses:
+        "200":
+          description: Exact private review of the proposed public release.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Preview"
+        "202":
+          description: The terminal has not connected. No preview data.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+            Retry-After:
+              description: Seconds before the same request may be retried.
+              schema:
+                type: integer
+                minimum: 1
+                maximum: 3600
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/attempts/{attemptId}/commit:
+    post:
+      operationId: commitTermsCliPublication
+      description: Require source comparison for URL imports and coverage acknowledgement when
+        unassessed. The release always matches the confirmed digest and the settings authorized
+        at connection.
+      security: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/AttemptID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Commit"
+      responses:
+        "200":
+          description: Existing receipt under the same authorized attempt.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+        "201":
+          description: Published the exact release and recorded its receipt.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Receipt"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/attempts/{attemptId}/status:
+    post:
+      operationId: getTermsCliOutcome
+      description: >-
+        The original verifier and still-live owner session can recover a durable receipt after
+        the handoff expires. An expired handoff cannot authorize a new release.
+      security: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/AttemptID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Proof"
+      responses:
+        "200":
+          description: The original authorized client read the exact attempt outcome.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/attempts/{attemptId}/cancel:
+    post:
+      operationId: cancelTermsCliPublication
+      description: Cancel an active attempt with the original verifier and live owner session.
+      security: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/AttemptID"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Proof"
+      responses:
+        "200":
+          description: Cancelled the attempt or returned its existing receipt.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Outcome"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/attempts/{attemptId}/owner-status:
+    post:
+      operationId: getTermsOwnerOutcome
+      description: Recover an attempt from a current signed-in owner session for the same workspace.
+      security:
+        - ownerSession: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/AttemptID"
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            const: https://app.antaeus.io
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Empty"
+      responses:
+        "200":
+          description: Signed-in owner readback, including after terminal expiry.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerOutcome"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+  /api/owner-publication/v0.2/terms/cli/attempts/{attemptId}/owner-cancel:
+    post:
+      operationId: cancelTermsOwnerPublication
+      description: Cancel an active attempt as the signed-in workspace owner.
+      security:
+        - ownerSession: []
+      parameters:
+        - name: attemptId
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/AttemptID"
+        - name: Origin
+          in: header
+          required: true
+          schema:
+            const: https://app.antaeus.io
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Empty"
+      responses:
+        "200":
+          description: Cancelled the attempt or returned the already committed outcome.
+          headers:
+            Cache-Control:
+              schema:
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerOutcome"
+        "429":
+          $ref: "#/components/responses/Throttled"
+        default:
+          $ref: "#/components/responses/Problem"
+components:
+  securitySchemes:
+    ownerSession:
+      type: http
+      scheme: bearer
+      bearerFormat: Clerk session JWT
+  schemas:
+    ID:
+      type: string
+      pattern: ^[A-Za-z0-9_-]{1,128}$
+    RequestID:
+      type: string
+      pattern: ^handoff-terminal-cli-[a-z0-9-]+$
+    AttemptID:
+      type: string
+      pattern: ^attempt-terminal-cli-[a-z0-9-]+$
+    Digest:
+      type: string
+      pattern: ^sha256:[a-f0-9]{64}$
+    Verifier:
+      type: string
+      pattern: ^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$
+    Code:
+      type: string
+      pattern: ^[A-Z0-9]{8}$
+    HandoffRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - draftId
+        - verifierDigest
+        - changeNote
+        - listed
+        - activate
+      properties:
+        draftId:
+          $ref: "#/components/schemas/ID"
+        verifierDigest:
+          $ref: "#/components/schemas/Digest"
+        changeNote:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Single line, at most 1024 UTF-8 bytes after normalization.
+        listed:
+          type: boolean
+        activate:
+          type: boolean
+    Handoff:
+      type: object
+      additionalProperties: false
+      required:
+        - requestId
+        - matchingCode
+        - expiresAt
+        - signInUrl
+      properties:
+        requestId:
+          $ref: "#/components/schemas/RequestID"
+        matchingCode:
+          $ref: "#/components/schemas/Code"
+        expiresAt:
+          type: integer
+          minimum: 1
+          description: Server time in Unix milliseconds.
+        signInUrl:
+          type: string
+    Empty:
+      type: object
+      additionalProperties: false
+    Proof:
+      type: object
+      additionalProperties: false
+      required:
+        - verifier
+      properties:
+        verifier:
+          $ref: "#/components/schemas/Verifier"
+    Summary:
+      type: object
+      additionalProperties: false
+      required:
+        - workspace
+        - title
+        - draftId
+        - draftRevision
+        - sourceRevision
+        - changeNote
+        - listed
+        - activate
+        - summaryDigest
+        - expiresAt
+      properties:
+        workspace:
+          type: string
+        title:
+          type: string
+        draftId:
+          $ref: "#/components/schemas/ID"
+        draftRevision:
+          type: integer
+          minimum: 1
+        sourceRevision:
+          type: integer
+          minimum: 1
+        changeNote:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Single line, at most 1024 UTF-8 bytes after normalization.
+        listed:
+          type: boolean
+        activate:
+          type: boolean
+        summaryDigest:
+          $ref: "#/components/schemas/Digest"
+        expiresAt:
+          type: integer
+          minimum: 1
+          description: Server time in Unix milliseconds.
+    Connect:
+      type: object
+      additionalProperties: false
+      required:
+        - matchingCode
+        - summaryDigest
+      properties:
+        matchingCode:
+          $ref: "#/components/schemas/Code"
+        summaryDigest:
+          $ref: "#/components/schemas/Digest"
+    Connection:
+      type: object
+      additionalProperties: false
+      required:
+        - connected
+      properties:
+        connected:
+          const: true
+    Preview:
+      type: object
+      additionalProperties: false
+      required:
+        - draftId
+        - attemptId
+        - statusUrl
+        - expiresAt
+        - draftRevision
+        - sourceRevision
+        - payloadDigest
+        - title
+        - text
+        - changeSummary
+        - audience
+        - listed
+        - activate
+        - originalSourceType
+      properties:
+        draftId:
+          $ref: "#/components/schemas/ID"
+        attemptId:
+          $ref: "#/components/schemas/AttemptID"
+        statusUrl:
+          type: string
+        expiresAt:
+          type: integer
+          minimum: 1
+          description: Server time in Unix milliseconds.
+        draftRevision:
+          type: integer
+          minimum: 1
+        sourceRevision:
+          type: integer
+          minimum: 1
+        payloadDigest:
+          $ref: "#/components/schemas/Digest"
+        title:
+          type: string
+        text:
+          type: string
+        changeSummary:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          description: Single line, at most 1024 UTF-8 bytes after normalization.
+        audience:
+          const: public
+        listed:
+          type: boolean
+        activate:
+          type: boolean
+        originalSourceType:
+          enum:
+            - text
+            - url
+        coverageStatus:
+          const: unassessed
+        comparison:
+          type: object
+          additionalProperties: false
+          required:
+            - url
+            - importedText
+          properties:
+            url:
+              type: string
+            importedText:
+              type: string
+      allOf:
+        - if:
+            properties:
+              originalSourceType:
+                const: url
+          then:
+            required:
+              - comparison
+          else:
+            not:
+              required:
+                - comparison
+    Commit:
+      type: object
+      additionalProperties: false
+      required:
+        - verifier
+        - payloadDigest
+        - rightsAttested
+      properties:
+        verifier:
+          $ref: "#/components/schemas/Verifier"
+        payloadDigest:
+          $ref: "#/components/schemas/Digest"
+        rightsAttested:
+          const: true
+        sourceCompared:
+          const: true
+        coverageUnassessedAcknowledged:
+          const: true
+    Receipt:
+      type: object
+      additionalProperties: false
+      required:
+        - attemptId
+        - draftId
+        - releaseId
+        - payloadDigest
+      properties:
+        attemptId:
+          $ref: "#/components/schemas/AttemptID"
+        draftId:
+          $ref: "#/components/schemas/ID"
+        releaseId:
+          $ref: "#/components/schemas/ID"
+        payloadDigest:
+          $ref: "#/components/schemas/Digest"
+    Outcome:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - state
+            - receipt
+          properties:
+            state:
+              const: published
+            receipt:
+              $ref: "#/components/schemas/Receipt"
+        - type: object
+          additionalProperties: false
+          required:
+            - state
+          properties:
+            state:
+              enum:
+                - cancelled
+                - expired
+                - awaiting_confirmation
+    OwnerOutcome:
+      type: object
+      required:
+        - state
+      properties:
+        state:
+          enum:
+            - published
+            - edition_published
+            - edition_pending
+            - expired
+            - cancelled
+            - awaiting_confirmation
+            - sending
+        receipt:
+          type: object
+        draftId:
+          $ref: "#/components/schemas/ID"
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - requestId
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        requestId:
+          type: string
+        statusUrl:
+          type: string
+  responses:
+    Problem:
+      description: Authorization, validation, conflict, expiry, or unconfirmed operation.
+      headers:
+        Cache-Control:
+          schema:
+            const: no-store
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Throttled:
+      description: The same request may be retried after the server-provided delay.
+      headers:
+        Cache-Control:
+          schema:
+            const: no-store
+        Retry-After:
+          description: Seconds before the same request may be retried.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3600
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
