@@ -160,9 +160,14 @@ paths:
   /api/owner-publication/v0.2/terms/cli/attempts/{attemptId}/commit:
     post:
       operationId: commitTermsCliPublication
-      description: Require source comparison for URL imports and coverage acknowledgement when
-        unassessed. The release always matches the confirmed digest and the settings authorized
-        at connection.
+      description: >-
+        Before submitting, the CLI must show the owner the exact preview and publication
+        settings and obtain an affirmative decision to publish that attempt and payload digest.
+        A changed preview requires fresh confirmation. The service atomically publishes only
+        the confirmed revision with the settings authorized at connection. A stale, expired,
+        cancelled, or unauthorized attempt cannot create a release. A permitted replay returns
+        the existing receipt. The owner must confirm source comparison for URL imports and
+        acknowledge unassessed coverage when the preview reports it.
       security: []
       parameters:
         - name: attemptId
@@ -365,6 +370,7 @@ components:
     Verifier:
       type: string
       pattern: ^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$
+      description: Canonical unpadded base64url encoding of the original 32 cryptographically random bytes.
     Code:
       type: string
       pattern: ^[A-Z0-9]{8}$
@@ -382,6 +388,9 @@ components:
           $ref: "#/components/schemas/ID"
         verifierDigest:
           $ref: "#/components/schemas/Digest"
+          description: >-
+            Hash the original 32 bytes with SHA-256 before base64url encoding the verifier.
+            Serialize the digest as sha256: followed by 64 lowercase hexadecimal digits.
         changeNote:
           type: string
           minLength: 1
@@ -577,10 +586,13 @@ components:
           $ref: "#/components/schemas/Digest"
         rightsAttested:
           const: true
+          description: The owner confirmed that they have the rights to publish the displayed revision.
         sourceCompared:
           const: true
+          description: Required for URL imports. Omit for text imports.
         coverageUnassessedAcknowledged:
           const: true
+          description: Required when the preview reports unassessed coverage. Omit otherwise.
     Receipt:
       type: object
       additionalProperties: false
@@ -607,9 +619,21 @@ components:
             - receipt
           properties:
             state:
-              const: published
+              enum:
+                - published
+                - edition_published
             receipt:
-              $ref: "#/components/schemas/Receipt"
+              $ref: "#/components/schemas/PublicationOutcomeReceipt"
+        - type: object
+          additionalProperties: false
+          required:
+            - state
+            - draftId
+          properties:
+            state:
+              const: edition_pending
+            draftId:
+              $ref: "#/components/schemas/ID"
         - type: object
           additionalProperties: false
           required:
@@ -620,24 +644,33 @@ components:
                 - cancelled
                 - expired
                 - awaiting_confirmation
+                - sending
     OwnerOutcome:
+      $ref: "#/components/schemas/Outcome"
+    PublicationOutcomeReceipt:
+      description: A receipt may refer to the original attempt, another CLI attempt, or a console publication.
       type: object
+      additionalProperties: false
       required:
-        - state
+        - draftId
+        - releaseId
+        - payloadDigest
       properties:
-        state:
-          enum:
-            - published
-            - edition_published
-            - edition_pending
-            - expired
-            - cancelled
-            - awaiting_confirmation
-            - sending
-        receipt:
-          type: object
+        attemptId:
+          $ref: "#/components/schemas/ID"
+        origin:
+          const: console
         draftId:
           $ref: "#/components/schemas/ID"
+        releaseId:
+          $ref: "#/components/schemas/ID"
+        payloadDigest:
+          $ref: "#/components/schemas/Digest"
+      oneOf:
+        - required:
+            - attemptId
+        - required:
+            - origin
     Problem:
       type: object
       required:
